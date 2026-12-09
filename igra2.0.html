@@ -1,0 +1,1276 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Сберегатели 2.0 — настольная эко-игра</title>
+<style>
+:root{
+  --bg:#f4f8ef;
+  --panel:#ffffff;
+  --line:#d8e5cc;
+  --text:#223828;
+  --muted:#5c7462;
+  --green:#3aa856;
+  --green-dark:#277f3e;
+  --gold:#f0b532;
+  --blue:#389ee3;
+  --red:#de5f4a;
+  --purple:#8b59c8;
+  --shadow:0 8px 24px #284b3118;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;min-height:100%;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--text);background:linear-gradient(180deg,#d8f1fa 0%,#eef8e8 48%,#e2f0d4 100%)}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer;border:0;border-radius:14px;padding:11px 16px;font-weight:800;transition:transform .12s ease,box-shadow .12s ease,opacity .15s ease}
+button:hover:not(:disabled){transform:translateY(-1px)}
+button:active:not(:disabled){transform:translateY(0)}
+button:disabled{opacity:.48;cursor:not-allowed}
+button.primary{background:linear-gradient(180deg,#44b761,#2f9649);color:#fff;box-shadow:0 3px 0 #1f6d33}
+button.gold{background:linear-gradient(180deg,#ffd15c,#f1af29);color:#4f3406;box-shadow:0 3px 0 #b87f12}
+button.soft{background:#edf5e6;color:#274a30;border:1px solid #cde0be}
+button.danger{background:linear-gradient(180deg,#ef7460,#d8523d);color:#fff;box-shadow:0 3px 0 #9f3524}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #e5b943;outline-offset:3px}
+
+/* Экран заставки */
+.intro-screen{position:fixed;inset:0;z-index:1000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:24px;background:radial-gradient(circle at 50% 35%,#ffffff 0%,#e5f6fc 48%,#d9efd0 100%)}
+.intro-screen[hidden]{display:none!important}
+.intro-logo{width:min(620px,90vw);max-height:68vh;object-fit:contain;filter:drop-shadow(0 12px 24px #22442c28)}
+.intro-fallback{font-size:clamp(30px,5vw,52px);font-weight:1000;color:#245935;text-align:center}
+#introStart{padding:15px 42px;font-size:19px;border-radius:18px}
+
+.wrap{max-width:1840px;width:100%;margin:0 auto;padding:14px clamp(12px,2vw,30px)}
+.top.brand-top{display:flex;justify-content:center;margin:6px 0 14px}
+.main-logo{height:96px;max-width:92vw;object-fit:contain}
+.logo-fallback{font-size:26px;font-weight:1000;color:#245a36}
+
+.panel{background:rgba(255,255,255,.95);border:1px solid #fff;border-radius:20px;padding:18px;box-shadow:var(--shadow)}
+.panel h1,.panel h2,.panel h3{margin:0 0 10px}
+.hint{color:var(--muted);font-size:13px;line-height:1.45}
+
+/* Правила и настройка игроков */
+#rulesScreen,#setup{max-width:860px;margin:16px auto 28px;padding:24px}
+#rulesScreen ol{margin:12px 0 16px;padding-left:22px;display:grid;gap:8px;line-height:1.45}
+.modal-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;margin-top:18px}
+#setup{display:none}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin:14px 0}
+.field{display:flex;flex-direction:column;gap:6px;background:#f7fbf3;border:1px solid var(--line);border-radius:16px;padding:13px}
+.field label,.avatar-label{font-size:12px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.field input,.field select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--text)}
+.players-input{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:14px 0 18px}
+.avatar-picker{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:4px}
+.avatar-choice{padding:4px;border-radius:12px;background:#fff;border:2px solid #dce8d1;display:grid;place-items:center}
+.avatar-choice img{width:42px;height:42px;border-radius:50%;object-fit:cover;display:block}
+.avatar-choice.selected{border-color:var(--green);background:#e7f7eb;box-shadow:0 0 0 2px #3aa85633}
+#start{width:min(100%,300px);display:block;margin:8px auto 0;font-size:16px;padding:13px 22px}
+
+/* Игровой экран */
+.game{display:none}
+.game-shell{width:100%}
+.game-header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px;margin-bottom:14px;background:rgba(255,255,255,.94);border:1px solid #fff;border-radius:20px;box-shadow:var(--shadow)}
+.brand-lockup{display:flex;align-items:center;gap:12px}
+.game-logo{height:44px;object-fit:contain}
+.brand-lockup span{font-size:13px;font-weight:700;color:var(--muted)}
+.header-status{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.header-chip{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:999px;background:#f3f9ed;border:1px solid var(--line);font-size:14px}
+.header-chip b{font-size:18px}
+.header-chip small{color:var(--muted);font-weight:700}
+
+.coin-icon{display:inline-grid;place-items:center;vertical-align:-3px;width:21px;height:21px;margin-right:3px;border-radius:50%;border:1.5px solid #a87516;background:radial-gradient(circle at 32% 28%,#fff2a8 0 12%,#f6cf55 38%,#d99b25 72%,#b97913 100%);color:#87550c;box-shadow:inset 0 0 0 2px #ffe58a,0 1px 2px #573b1455;font:900 11px/1 Georgia,serif}
+.coin-icon::before{content:"М"}
+.header-chip .coin-icon{width:24px;height:24px;font-size:13px;margin:0 1px 0 0}
+
+.game-grid{display:grid;grid-template-columns:minmax(220px,255px) minmax(0,1.85fr) minmax(230px,265px);gap:14px;align-items:start}
+.left-column,.right-column{display:grid;gap:14px;min-width:0}
+
+/* Левая колонка: текущий ход и игроки */
+.turn-card{background:rgba(255,255,255,.96);border:1px solid #fff;border-radius:20px;padding:16px;box-shadow:var(--shadow)}
+.turn-person{display:flex;align-items:center;gap:11px;margin-bottom:12px}
+.turn-avatar{width:54px;height:54px;border-radius:50%;object-fit:cover;border:3px solid var(--gold);background:#eef7e8;flex-shrink:0}
+.turn-title{font-size:11px;font-weight:900;letter-spacing:.06em;color:var(--muted)}
+.turn-person h3{margin:2px 0 0;font-size:19px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.stat{background:#f5faf0;border:1px solid var(--line);border-radius:14px;padding:9px 10px;text-align:center}
+.stat b{display:block;font-size:24px;line-height:1.1}
+.stat small{font-size:11px;color:var(--muted);font-weight:700}
+.progress-track{height:10px;background:#e6efe0;border-radius:999px;overflow:hidden}
+#progressFill{height:100%;width:10%;background:linear-gradient(90deg,#44b761,#f1b632);transition:width .3s ease}
+.mini{font-size:12px;color:var(--muted)}
+.progress-copy{margin:6px 0 12px;font-weight:700}
+.dicebox{display:flex;align-items:center;gap:10px;padding:10px;border-radius:16px;background:#f7fbf3;border:1px solid var(--line);margin-bottom:10px}
+.die{width:50px;height:50px;border-radius:14px;background:#fff;border:2px solid #d5e4c8;display:grid;place-items:center;font-size:32px;line-height:1;box-shadow:0 3px 0 #d5e4c8;flex-shrink:0}
+.die.rolling{animation:dieShake .35s infinite linear}
+@keyframes dieShake{0%{transform:rotate(0) scale(1)}25%{transform:rotate(14deg) scale(1.06)}50%{transform:rotate(-14deg) scale(.97)}75%{transform:rotate(10deg) scale(1.04)}100%{transform:rotate(0) scale(1)}}
+.dice-actions{display:grid;gap:4px;min-width:0;flex:1}
+.dice-actions button{width:100%;padding:10px 12px}
+.turn-hint{font-size:13px;line-height:1.38;padding:9px 11px;border-radius:12px;background:#eef7fd;color:#234b66;margin-bottom:10px}
+.actions{display:grid;grid-template-columns:1fr;gap:8px;margin-bottom:12px}
+#spin{display:none}
+.owned-title{font-size:11px;font-weight:900;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-bottom:6px}
+.owned{display:flex;flex-wrap:wrap;gap:6px}
+.owned span{font-size:11px;font-weight:700;padding:4px 9px;border-radius:999px;background:#edf6e5;border:1px solid #cfe1c1;color:#285434}
+
+.players{display:grid;gap:8px}
+.player{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:14px;background:#f8fbf5;border:1px solid var(--line)}
+.player.current{background:#fffbe9;border-color:#f0c654;box-shadow:0 2px 8px #e5b94326}
+.player-avatar{width:38px;height:38px;border-radius:50%;object-fit:cover;border:2px solid #fff;box-shadow:0 1px 4px #0002;flex-shrink:0}
+.player-info{display:grid;gap:2px;min-width:0}
+.player-info b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.player-info small{font-size:12px;color:var(--muted)}
+
+/* Центральная колонка: игровое поле */
+.board-column{min-width:0;padding:18px;background:rgba(255,255,248,.95);border:1px solid #fff;border-radius:22px;box-shadow:0 8px 26px #315b3b20}
+.board-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:2px 4px 12px}
+.eyebrow,.section-label{font-size:11px;font-weight:900;letter-spacing:.07em;color:var(--green-dark);text-transform:uppercase}
+.board-heading h2{margin:2px 0 3px;font-size:clamp(22px,2vw,30px);line-height:1.12}
+.board-heading p{margin:0;font-size:13px;color:var(--muted)}
+.board-count{min-width:64px;height:64px;border-radius:18px;background:linear-gradient(180deg,#44b761,#2f9649);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:26px;font-weight:1000;line-height:1;box-shadow:0 4px 0 #1f6d33;flex-shrink:0}
+.board-count small{font-size:10px;font-weight:800;opacity:.92;margin-top:2px}
+
+.board-art{position:relative;width:100%;aspect-ratio:1434 / 1024;border:5px solid #fff;border-radius:20px;overflow:hidden;background:#bfe7f3;box-shadow:0 5px 0 #d9e7c7,0 12px 26px #315b3b22}
+.board-scene{position:absolute;inset:0;width:100%;height:100%;border-radius:14px;overflow:hidden}
+.board-picture{width:100%;height:100%;object-fit:fill;display:block;user-select:none;-webkit-user-drag:none}
+.board-spaces,.board-tokens{position:absolute;inset:0;overflow:visible}
+.board-tokens{z-index:25;pointer-events:none}
+.board-route-svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;z-index:2;pointer-events:none}
+.board-route-line{fill:none;stroke:#fff4bd;stroke-width:.9;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1.25 1.05;opacity:.95;filter:drop-shadow(0 .18px .35px #315b3b)}
+
+.board-space{
+  position:absolute;
+  z-index:6;
+  width:clamp(27px,2.65vw,37px);
+  height:clamp(27px,2.65vw,37px);
+  border-radius:50%;
+  border:2px solid #fff;
+  display:grid;
+  place-items:center;
+  font-size:clamp(12px,1vw,15px);
+  font-weight:1000;
+  line-height:1;
+  box-shadow:0 2px 0 #31573a99,0 3px 7px #263e2d66;
+  transform:translate(-50%,-50%);
+  user-select:none;
+}
+.board-space::before{
+  content:attr(data-num);
+  position:absolute;
+  top:calc(-1 * clamp(14px, 1.3vw, 18px));
+  left:50%;
+  transform:translateX(-50%);
+  min-width:clamp(19px, 1.8vw, 24px);
+  height:clamp(15px, 1.4vw, 19px);
+  padding:0 4px;
+  border:1.5px solid #fff;
+  border-radius:999px;
+  background:#fffdf2;
+  color:#1c3022;
+  font-size:clamp(10px, 0.9vw, 12.5px);
+  line-height:clamp(12px, 1.15vw, 16px);
+  font-weight:1000;
+  text-align:center;
+  box-shadow:0 1px 4px #172b1d88;
+  z-index:15;
+  pointer-events:none;
+}
+.board-space.start-space{
+  width:clamp(34px,3.35vw,46px);
+  height:clamp(22px,2.25vw,32px);
+  border-radius:999px;
+  background:#31a94e;
+  color:#fff;
+  border:2px solid #fff4bd;
+  font-size:clamp(8px,.68vw,10px);
+  letter-spacing:.02em;
+}
+.board-space.shop{background:#e87850;color:#fff}
+.board-space.bonus{background:#f4b52f;color:#4a2f04}
+.board-space.choice{background:#39a9ed;color:#fff}
+.board-space.input{background:#66b856;color:#fff}
+.board-space.wheel{
+  z-index:8;
+  width:clamp(27px,2.65vw,37px);
+  height:clamp(27px,2.65vw,37px);
+  border:2.5px solid #fff4c9;
+  background:radial-gradient(circle at 32% 25%,#d9b8ff 0 12%,#a56be0 45%,#7040ad 100%);
+  color:#fff;
+  text-shadow:0 1px 3px #3b176d;
+  box-shadow:0 0 0 2px #7547ad88,0 3px 0 #4d287c,0 4px 8px #21133288;
+}
+
+.board-token{
+  position:absolute;
+  z-index:30;
+  width:clamp(25px,2.75vw,38px);
+  height:clamp(25px,2.75vw,38px);
+  border-radius:50%;
+  object-fit:cover;
+  border:2px solid #fff;
+  box-shadow:0 2px 0 #31583b,0 3px 8px #0007;
+  transform:translate(-50%,-50%);
+  transition:left .14s linear,top .14s linear;
+}
+.board-token.current-token{
+  z-index:100!important;
+  width:clamp(31px,3.3vw,45px);
+  height:clamp(31px,3.3vw,45px);
+  transform:translate(-50%,-50%) scale(1.06);
+  outline:4px solid #ffdc52;
+  outline-offset:2px;
+  filter:drop-shadow(0 4px 5px #172b1d99);
+}
+
+.board-legend{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 16px;padding:12px 4px 8px;font-size:12px;font-weight:700;color:var(--muted)}
+.board-legend span{display:inline-flex;align-items:center;gap:6px}
+.legend-dot{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;font-style:normal;font-size:11px;font-weight:900;color:#fff;border:1.5px solid #fff;box-shadow:0 1px 3px #0003}
+.choice-dot{background:#39a9ed}
+.input-dot{background:#66b856}
+.bonus-dot{background:#f4b52f;color:#4a2f04}
+.shop-dot{background:#e87850}
+.wheel-dot{background:#8b59c8}
+.board-status{font-size:13px;font-weight:700;padding:10px 14px;border-radius:14px;background:#f3f9ed;border:1px solid var(--line);color:#264c30;text-align:center}
+
+/* Правая колонка: событие, колесо, цель */
+.challenge-panel{min-width:0}
+.challenge-icon{width:48px;height:48px;border-radius:16px;background:#f3f9ed;border:1px solid var(--line);display:grid;place-items:center;font-size:25px;margin:8px 0}
+.challenge-panel p{margin:0 0 10px;font-size:13px;line-height:1.45;color:var(--muted);overflow-wrap:anywhere}
+.challenge-reward{display:grid;gap:4px;font-size:12px;font-weight:700;padding:9px 11px;border-radius:12px;background:#f8fbf4;border:1px solid var(--line)}
+
+.wheel-panel{text-align:center}
+.wheel-wrap{position:relative;width:220px;height:220px;max-width:100%;margin:14px auto 16px;overflow:visible}
+.wheel{
+  position:relative;
+  width:100%;
+  height:100%;
+  border-radius:50%;
+  border:8px solid #fff;
+  box-shadow:0 6px 18px #263e2d33,inset 0 0 0 3px #ffffff55;
+  background:conic-gradient(
+    from -60deg,
+    #39a9ed 0deg 120deg,
+    #66b856 120deg 240deg,
+    #f3b133 240deg 360deg
+  );
+  transition:transform 2.7s cubic-bezier(.16,.84,.24,1);
+  overflow:hidden;
+}
+.wheel span{
+  position:absolute;
+  width:78px;
+  min-height:28px;
+  padding:2px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+  white-space:nowrap;
+  line-height:1.1;
+  font-size:11px;
+  font-weight:1000;
+  letter-spacing:.02em;
+  color:#fff;
+  text-shadow:0 1px 3px #231934aa;
+  transform:translate(-50%,-50%);
+}
+.wheel .wq{left:50%;top:25%}
+.wheel .wt{left:71.6%;top:62.5%}
+.wheel .wl{left:28.4%;top:62.5%}
+.wheel-pin{position:absolute;top:-12px;left:calc(50% - 13px);width:26px;height:26px;display:grid;place-items:center;font-size:22px;line-height:1;color:#de4b39;text-shadow:0 2px 4px #0004;z-index:5;pointer-events:none}
+.wheel-button{width:min(100%,280px);margin:0 auto;display:block}
+.wheel-note{max-width:290px;margin:9px auto 0;line-height:1.35}
+
+.goal-number{font-size:42px;font-weight:1000;color:var(--green-dark);line-height:1.05;margin:4px 0 8px}
+.goal-number small{font-size:19px}
+.quick-stats p{margin:0;font-size:13px;color:var(--muted);line-height:1.45}
+
+/* Нижняя сетка: магазин и история */
+.bottom-grid{display:grid;grid-template-columns:1.5fr 1fr;gap:14px;margin-top:14px;align-items:start}
+.bottom-heading{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.discount-tag{font-size:12px;font-weight:800;padding:5px 11px;border-radius:999px;background:#fff3d6;color:#7a4f06;border:1px solid #f0d086}
+.market{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.upgrade{display:flex;flex-direction:column;justify-content:space-between;gap:10px;padding:13px;border-radius:16px;background:#f8fbf4;border:1px solid var(--line)}
+.upgrade strong{font-size:14px;display:block;margin-bottom:4px}
+.upgrade p{margin:0;font-size:12px;color:var(--muted);line-height:1.4}
+.upgrade footer{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto;padding-top:6px;border-top:1px dashed #d8e5cc}
+.upgrade footer button{padding:7px 12px;font-size:12px}
+
+.log{max-height:260px;overflow-y:auto;display:grid;gap:6px;scrollbar-width:thin}
+.log div{font-size:12px;line-height:1.4;padding:8px 10px;border-radius:11px;background:#f7fbf3;border:1px solid #e4eedb}
+.footer{text-align:center;font-size:12px;color:var(--muted);padding:16px 0 6px}
+
+/* Модальные окна */
+.modal-back{position:fixed;inset:0;z-index:900;background:#16291c88;backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;padding:16px}
+.modal-back.open{display:flex}
+.modal{width:min(620px,100%);max-height:90vh;overflow-y:auto;background:#fff;border-radius:24px;padding:22px;box-shadow:0 20px 50px #10241655}
+.kicker{font-size:11px;font-weight:900;letter-spacing:.07em;text-transform:uppercase;color:var(--green-dark);margin-bottom:4px}
+.modal h2{margin:0 0 10px;font-size:22px}
+.question{font-size:15px;line-height:1.5;padding:13px 15px;border-radius:16px;background:#f5faf0;border:1px solid var(--line);margin:10px 0}
+.choice-list{display:grid;grid-template-columns:1fr;gap:9px;margin:15px 0}
+.choice-option{display:block;width:100%;min-height:46px;padding:11px 14px;text-align:left;background:#f7fbf3;border:1.5px solid #cfe0c1;color:var(--text);font-weight:700;line-height:1.35}
+.choice-option:hover:not(:disabled){background:#eaf6e2;border-color:var(--green)}
+.choice-option.correct{background:#dff6e5;border-color:#2f9e4c;color:#18592a}
+.choice-option.wrong{background:#fde7e3;border-color:#d8523d;color:#7e2315}
+.explanation,.answer{padding:12px 14px;border-radius:14px;background:#f3f8fc;border:1px solid #cde1f0;font-size:13px;line-height:1.45;margin-top:10px}
+.answer b{display:block;margin:6px 0 2px;color:#214a66}
+.input-answer{width:100%;min-height:94px;padding:12px;border-radius:14px;border:1.5px solid var(--line);resize:vertical;margin-top:8px}
+.reward-line{text-align:center;font-size:22px;padding:14px;border-radius:16px;background:#fff9e6;border:1px solid #f0d086;margin:12px 0}
+
+@media(max-width:1120px){
+  .game-grid{grid-template-columns:minmax(200px,225px) minmax(0,1.6fr) minmax(205px,230px);gap:10px}
+  .board-column{padding:12px}
+  .wheel-wrap{width:190px;height:190px}
+  .wheel span{width:68px;font-size:10px}
+}
+@media(max-width:900px){
+  .game-grid{grid-template-columns:minmax(205px,240px) minmax(0,1fr);gap:12px}
+  .board-column{grid-column:2;grid-row:1}
+  .left-column{grid-column:1;grid-row:1}
+  .right-column{grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .bottom-grid{grid-template-columns:1fr}
+}
+@media(max-width:700px){
+  .wrap{padding:10px}
+  .game-grid{display:flex;flex-direction:column;gap:12px}
+  .board-column{order:0;width:100%;padding:12px}
+  .left-column{order:1;width:100%}
+  .right-column{order:2;width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .board-space{width:clamp(20px,4vw,26px);height:clamp(20px,4vw,26px);font-size:10px}
+  .board-space::before{top:-15px;min-width:18px;height:14px;padding:0 3px;font-size:9.5px;line-height:12px}
+  .board-space.start-space{width:clamp(28px,5.6vw,36px);height:clamp(18px,3.8vw,23px);font-size:7px}
+  .board-space.wheel{width:clamp(20px,4vw,26px);height:clamp(20px,4vw,26px);font-size:10px}
+  .board-token{width:clamp(19px,4.2vw,26px);height:clamp(19px,4.2vw,26px)}
+  .board-token.current-token{width:clamp(24px,5vw,32px);height:clamp(24px,5vw,32px)}
+}
+@media(max-width:440px){
+  .right-column{grid-template-columns:1fr}
+  .board-heading h2{font-size:19px}
+  .board-count{min-width:50px;height:50px;font-size:22px}
+}
+</style>
+</head>
+<body>
+<section class="intro-screen" id="introScreen">
+  <img class="intro-logo" src="https://raw.githubusercontent.com/Kris-200011/sberegateli/main/%D0%BB%D0%BE%D0%B3%D0%BE.png" alt="Сберегатели 2.0 — логотип" onerror="this.hidden=true;this.nextElementSibling.hidden=false">
+  <div class="intro-fallback" hidden>🏡 Сберегатели 2.0 ⚡</div>
+  <button class="primary" id="introStart">Начать</button>
+</section>
+
+<div class="wrap">
+  <header class="top brand-top">
+    <img class="main-logo" src="https://raw.githubusercontent.com/Kris-200011/sberegateli/main/%D0%BB%D0%BE%D0%B3%D0%BE.png" alt="Сберегатели 2.0 — логотип" onerror="this.hidden=true;this.nextElementSibling.hidden=false">
+    <div class="logo-fallback" hidden>🏡 Сберегатели <b>2.0</b> ⚡</div>
+  </header>
+
+  <section id="rulesScreen" class="panel">
+    <h1>Правила игры</h1>
+    <ol>
+      <li>Играют от 2 до 4 человек. У каждого игрока 5 ОЭ и 10 монет.</li>
+      <li>В свой ход бросьте кубик и пройдите по общему маршруту из 61 клетки.</li>
+      <li><b>Задание с выбором:</b> верный ответ приносит +5 ОЭ, неверный ответ отнимает −2 ОЭ.</li>
+      <li><b>Задание с вводом:</b> напишите ответ и сравните его с подсказкой. Верно: +4 ОЭ, неверно: −2 ОЭ.</li>
+      <li><b>Бонус:</b> сразу получите +3 ОЭ и +3 монеты.</li>
+      <li><b>Магазин улучшений:</b> покупайте полезные модернизации за монеты. На клетке магазина действует скидка 5 монет.</li>
+      <li><b>Колесо удачи:</b> три сектора — «Викторина», «Задание» и «Удача».</li>
+      <li>Первый игрок, набравший 50 ОЭ, становится победителем.</li>
+    </ol>
+    <p class="hint">Игра проходит по очереди на одном устройстве. Некоторые улучшения усиливают награды или уменьшают штрафы автоматически.</p>
+    <div class="modal-actions"><button class="primary" id="rulesContinue">Понятно</button></div>
+  </section>
+
+  <section id="setup" class="panel setup">
+    <h2>Добро пожаловать в игру!</h2>
+    <p>Выберите участников и персонажей. Каждый начинает с 5 ОЭ и 10 монетами.</p>
+    <div class="fields">
+      <div class="field">
+        <label for="count">Количество игроков</label>
+        <select id="count">
+          <option value="2">2 игрока</option>
+          <option value="3">3 игрока</option>
+          <option value="4">4 игрока</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Цель игры</label>
+        <input value="50 ОЭ" disabled>
+      </div>
+    </div>
+    <div id="names" class="players-input"></div>
+    <button class="primary" id="start">Начать игру →</button>
+    <p class="hint">Играйте по очереди на одном устройстве. На маршруте вас ждут задания, бонусы, колесо и магазин улучшений.</p>
+  </section>
+
+  <main id="game" class="game">
+    <div class="game-shell">
+      <header class="game-header">
+        <div class="brand-lockup">
+          <img class="game-logo" src="https://raw.githubusercontent.com/Kris-200011/sberegateli/main/%D0%BB%D0%BE%D0%B3%D0%BE.png" alt="Сберегатели 2.0" onerror="this.hidden=true;this.nextElementSibling.hidden=false">
+          <div class="logo-fallback" hidden>🏡 Сберегатели <b>2.0</b></div>
+          <span>Игра про разумное использование ресурсов</span>
+        </div>
+        <div class="header-status">
+          <div class="header-chip"><span>⭐</span><b id="headerOe">5</b><small>ОЭ</small></div>
+          <div class="header-chip"><span class="coin-icon" aria-label="монета"></span><b id="headerMoney">10</b><small>монет</small></div>
+          <button class="soft rules-top" id="rulesBtn">Правила игры</button>
+        </div>
+      </header>
+
+      <div class="game-grid">
+        <aside class="left-column">
+          <section class="turn-card">
+            <div class="turn-person">
+              <img id="turnAvatar" class="turn-avatar" alt="Персонаж текущего игрока">
+              <div>
+                <div class="turn-title">СЕЙЧАС ХОДИТ</div>
+                <h3 id="turnName">Игрок 1</h3>
+              </div>
+            </div>
+            <div class="stats">
+              <div class="stat"><b id="oe">5</b><small>Очки ОЭ</small></div>
+              <div class="stat"><b id="money">10</b><small>Монеты М</small></div>
+            </div>
+            <div class="progress-track"><div id="progressFill"></div></div>
+            <div class="mini progress-copy" id="progressText">5 / 50 ОЭ до победы</div>
+            <div class="dicebox">
+              <div class="die" id="die">⚄</div>
+              <div class="dice-actions">
+                <button class="gold" id="roll">🎲 Бросить кубик</button>
+                <div class="mini" id="rollNote">Ваш ход начинается!</div>
+              </div>
+            </div>
+            <div class="turn-hint" id="turnHint">Бросьте кубик и двигайтесь по маршруту.</div>
+            <div class="actions">
+              <button class="soft" id="spin" disabled>🎡 Крутить колесо</button>
+              <button class="primary" id="end" disabled>Завершить ход</button>
+            </div>
+            <div class="owned-title">Мои улучшения</div>
+            <div class="owned" id="owned"><span>Пока нет улучшений</span></div>
+          </section>
+
+          <section class="panel players-panel">
+            <h3>👥 Игроки</h3>
+            <div class="players" id="players"></div>
+          </section>
+        </aside>
+
+        <section class="board-column">
+          <div class="board-heading">
+            <div>
+              <div class="eyebrow">ВАШ ЭКО-ДОМ</div>
+              <h2>Путешествие по дому</h2>
+              <p>Пройдите маршрут, выполняйте задания и собирайте ОЭ.</p>
+            </div>
+            <div class="board-count">61 <small>клетка</small></div>
+          </div>
+          <div id="board" class="board-art" aria-label="Игровое поле на изображении дома">
+            <div class="board-scene" id="boardScene">
+              <img class="board-picture" src="https://raw.githubusercontent.com/Kris-200011/sberegateli/main/20.png" alt="Дом в разрезе с комнатами и двором">
+              <div id="boardSpaces" class="board-spaces" aria-hidden="true"></div>
+              <div id="boardTokens" class="board-tokens"></div>
+            </div>
+          </div>
+          <div class="board-legend">
+            <span><i class="legend-dot choice-dot">?</i>Выбор</span>
+            <span><i class="legend-dot input-dot">✎</i>Ввод</span>
+            <span><i class="legend-dot bonus-dot">✦</i>Бонус</span>
+            <span><i class="legend-dot shop-dot">🛒</i>Магазин</span>
+            <span><i class="legend-dot wheel-dot">◉</i>Колесо</span>
+          </div>
+          <div class="board-status" id="boardStatus">Бросьте кубик, чтобы начать ход.</div>
+        </section>
+
+        <aside class="right-column">
+          <section class="panel challenge-panel">
+            <div class="section-label">ТЕКУЩЕЕ СОБЫТИЕ</div>
+            <h3 id="challengeTitle">Задание на выбор</h3>
+            <div class="challenge-icon" id="challengeIcon">❓</div>
+            <p id="challengeText">Когда фишка остановится на клетке задания, здесь появится тема испытания.</p>
+            <div class="challenge-reward">
+              <span>⭐ +5 ОЭ за верный ответ</span>
+              <span>🔻 −2 ОЭ за ошибку</span>
+            </div>
+          </section>
+
+          <section class="panel wheel-panel">
+            <div class="section-label">ТРИ ВОЗМОЖНОСТИ</div>
+            <h3>🎡 Колесо удачи</h3>
+            <div class="wheel-wrap">
+              <div class="wheel" id="wheel">
+                <span class="wq">ВИКТОРИНА</span>
+                <span class="wt">ЗАДАНИЕ</span>
+                <span class="wl">УДАЧА</span>
+              </div>
+              <div class="wheel-pin">▼</div>
+            </div>
+            <button class="primary wheel-button" id="spinRight" disabled>Крутить колесо</button>
+            <div class="mini wheel-note" id="wheelNote">Колесо активируется при остановке на специальной клетке.</div>
+          </section>
+
+          <section class="panel quick-stats">
+            <h3>🏆 Цель игры</h3>
+            <div class="goal-number">50 <small>ОЭ</small></div>
+            <p>Первый игрок, набравший 50 очков энергоэффективности, побеждает.</p>
+          </section>
+        </aside>
+      </div>
+
+      <div class="bottom-grid">
+        <section class="panel market-panel">
+          <div class="bottom-heading">
+            <div>
+              <div class="section-label">УСИЛИВАЙТЕ СВОЮ СТРАТЕГИЮ</div>
+              <h3>🛍️ Магазин улучшений</h3>
+            </div>
+            <span class="discount-tag">На клетке магазина скидка 5 М</span>
+          </div>
+          <div class="market" id="market"></div>
+        </section>
+
+        <section class="panel history-panel">
+          <h3>📜 История игры</h3>
+          <div id="log" class="log"></div>
+        </section>
+      </div>
+
+      <div class="footer">«Сберегатели 2.0» · играй, отвечай, улучшай свой эко-дом!</div>
+    </div>
+  </main>
+</div>
+
+<div class="modal-back" id="modalBack"><div class="modal" id="modal"></div></div>
+
+<script>
+const DATA = {
+  tasks: [
+    {id:"З1",title:"Фантомное потребление",text:"Назовите три бытовых прибора, которые продолжают потреблять электричество, находясь в режиме ожидания.",answer:"Названы 3 прибора (ТВ, зарядка, микроволновка/приставка, роутер и т.д.)."},
+    {id:"З2",title:"Экономика варки",text:"Объясните, почему использование крышки при варке супа экономит энергию.",answer:"Указано, что крышка предотвращает испарение и сохраняет тепло, ускоряя процесс."},
+    {id:"З3",title:"Эффективный холодильник",text:"Перечислите три условия для максимально эффективной работы холодильника.",answer:"Названы 3 из: не рядом с плитой/батареей, правильная температура, регулярная разморозка, закрытая дверца."},
+    {id:"З4",title:"Приборы с нагревом",text:"Назовите три бытовых прибора, в которых заметная часть энергии может расходоваться на нагрев.",answer:"Например: электрочайник, электрическая плита, духовка, бойлер, стиральная машина при нагреве воды."},
+    {id:"З5",title:"Экономия света",text:"Назовите три способа улучшить освещение в комнате, не покупая новую лампу.",answer:"Названы 3 из: чистка плафонов, светлые стены, зеркала, использование локального света, открытие штор."},
+    {id:"З6",title:"Ламповый счёт",text:"Перечислите три преимущества LED-ламп перед старыми лампами накаливания (помимо экономии).",answer:"Названы 3 из: долгий срок службы, низкий нагрев, отсутствие ртути, устойчивость к вибрации."},
+    {id:"З7",title:"Посудомоечная машина",text:"Назовите три способа экономии энергии при использовании посудомоечной машины (кроме полной загрузки).",answer:"Названы 3 из: низкотемпературный режим, использование ЭКО-режима, правильная расстановка посуды."},
+    {id:"З8",title:"Компьютерные привычки",text:"Назовите три действия, которые уменьшают потребление энергии при использовании компьютера или ноутбука.",answer:"Названы 3 из: снижение яркости экрана, использование режима сна, отключение внешних устройств, закрытие ненужных программ."},
+    {id:"З9",title:"Правильный диаметр",text:"Объясните, почему при готовке на плите диаметр дна кастрюли должен совпадать с диаметром конфорки.",answer:"Указано, что это предотвращает потерю тепла «мимо» дна, тем самым ускоряя процесс."},
+    {id:"З10",title:"Безопасная разморозка",text:"Как безопасно разморозить мясо или рыбу, не используя горячую воду?",answer:"Заранее переложить продукт в холодильник и размораживать в подходящей ёмкости. Это безопасный способ, а не гарантия определённой экономии энергии."},
+    {id:"З11",title:"Теплопотери",text:"Назовите три элемента дома, через которые могут происходить заметные потери тепла.",answer:"Например: крыша или чердак, наружные стены, окна и двери. Конкретные слабые места зависят от конструкции дома."},
+    {id:"З12",title:"«Шоковое» проветривание",text:"Объясните, почему зимой лучше проветривать «шоковым» методом (быстро и полностью), а не оставлять окно приоткрытым надолго.",answer:"Короткое интенсивное проветривание часто позволяет быстро обновить воздух и ограничить длительное охлаждение помещения."},
+    {id:"З13",title:"Утеплитель батареи",text:"Перечислите три предмета (включая мебель), которые нельзя ставить вплотную к радиатору.",answer:"Названы 3 из: плотные шторы, декоративные экраны, диваны, шкафы."},
+    {id:"З14",title:"Безопасная проверка сквозняка",text:"Как можно безопасно заметить сквозняк возле окна, не используя огонь?",answer:"Поднести тонкую полоску бумаги или лёгкую салфетку к закрытой раме. Если бумага заметно колеблется, возможно движение воздуха. Не использовать свечи и спички."},
+    {id:"З15",title:"Летняя прохлада",text:"Назовите три простых способа уменьшить нагрев комнаты от солнца летом без использования кондиционера.",answer:"Например: затенять окна в часы сильного солнца, проветривать в более прохладное время, выключать ненужные источники тепла."},
+    {id:"З18",title:"Защита от ветра",text:"Назовите три простых действия, которые помогут удержать тепло в доме в холодную ветреную ночь.",answer:"Названы 3 из: закрыть шторы, проверить уплотнители, уменьшить температуру на термостате, закрыть ставни/роллеты."},
+    {id:"З21",title:"Раковина или кран",text:"Опишите разницу в энерго- и водопотреблении между тем, чтобы помыть посуду под проточной горячей водой, и набрать для этого раковину.",answer:"Указано, что набирание воды в раковину расходует меньше воды (и энергии на ее нагрев), чем постоянный поток."},
+    {id:"З22",title:"Аэратор",text:"Объясните, что такое аэратор и как он помогает экономить воду.",answer:"Указано: насадка на кран, которая смешивает воду с воздухом, уменьшая расход, но сохраняя напор."},
+    {id:"З23",title:"Протечка",text:"Почему протекающий кран — это не только потеря воды, но и потеря энергии?",answer:"Указано: если протекает горячая вода, теряется энергия, потраченная на ее нагрев."},
+    {id:"З24",title:"Стирка",text:"Назовите три параметра, которые нужно учесть, чтобы максимально сократить расход энергии при стирке.",answer:"Названы 3 из: стирка при более низкой температуре, полная загрузка, использование правильной дозировки порошка."},
+    {id:"З25",title:"Борьба с накипью",text:"Назовите три бытовых прибора, где образование накипи сильно снижает эффективность и увеличивает потребление энергии.",answer:"Названы 3 из: чайник, бойлер, стиральная машина, кофеварка."},
+    {id:"З26",title:"День сберегателя",text:"Перечислите три ежедневные привычки, которые делают вас «Сберегателем».",answer:"Игрок называет три личные энергосберегающие привычки."},
+    {id:"З29",title:"Энергетическая маркировка",text:"Объясните, что означает класс энергоэффективности «А» (или A+++) на бытовых приборах.",answer:"Указано, что это означает минимальное потребление энергии (наивысшую эффективность) среди аналогов."},
+    {id:"З30",title:"Краткость",text:"Почему 5-минутный душ является более энергоэффективным и экономичным, чем принятие ванны?",answer:"Указано, что на принятие ванны тратится в 3–4 раза больше горячей воды и, соответственно, энергии на ее нагрев."}
+  ],
+  quiz: [
+    {id:"В1",title:"Светлый цвет",text:"Влияет ли цвет стен и потолка в комнате на эффективность освещения, если используются LED-лампы?",format:"choice",options:["Да, светлые поверхности обычно лучше отражают свет","Нет, цвет поверхностей никогда не влияет на освещение","Да, но только если выключить LED-лампы"],correctIndex:0,explanation:"Да. Светлые поверхности обычно лучше отражают свет, чем тёмные."},
+    {id:"В2",title:"«Спящий» режим",text:"Может ли телевизор или компьютер в режиме ожидания продолжать потреблять электроэнергию?",format:"choice",options:["Да, некоторые устройства потребляют энергию в режиме ожидания","Нет, в режиме ожидания потребление всегда равно нулю","Да, но только холодильники"],correctIndex:0,explanation:"Да. Некоторые устройства расходуют энергию в режиме ожидания."},
+    {id:"В3",title:"Запылённость",text:"Может ли пыль на плафоне уменьшить количество света, попадающего в комнату?",format:"choice",options:["Да, пыль может частично задерживать свет","Нет, пыль увеличивает яркость","Пыль влияет только на цвет лампы"],correctIndex:0,explanation:"Да. Пыль частично задерживает свет, поэтому регулярная очистка помогает поддерживать яркость."},
+    {id:"В4",title:"Ноутбук vs ПК",text:"Что, как правило, потребляет значительно меньше электроэнергии: настольный компьютер (ПК) или ноутбук?",format:"choice",options:["Обычно ноутбук","Всегда настольный компьютер","Они всегда потребляют одинаково"],correctIndex:0,explanation:"Ноутбук оптимизирован для работы от батареи и потребляет в 3–5 раз меньше энергии, чем стационарный ПК."},
+    {id:"В5",title:"Зарядные устройства",text:"Нужно ли вынимать зарядное устройство от телефона из розетки, когда оно не подключено к гаджету?",format:"choice",options:["Да, некоторые зарядные устройства потребляют небольшое количество энергии","Нет, любое зарядное устройство всегда потребляет ровно 0 Вт","Зарядку нужно оставлять включённой для охлаждения"],correctIndex:0,explanation:"Да. Даже не подключённое к телефону зарядное устройство потребляет небольшое количество энергии."},
+    {id:"В6",title:"Светодиодные лампы",text:"При одинаковом световом потоке какая лампа обычно потребляет меньше энергии: накаливания или светодиодная?",format:"choice",options:["Обычно светодиодная лампа при сопоставимом световом потоке","Обычно лампа накаливания","Они всегда потребляют одинаково"],correctIndex:0,explanation:"Обычно светодиодная лампа: она эффективнее преобразует электричество в свет."},
+    {id:"В7",title:"Полное кипячение",text:"Если вам нужна только одна чашка чая, следует ли кипятить полный чайник воды?",format:"choice",options:["Нет, обычно достаточно налить необходимое количество воды","Да, полный чайник всегда экономичнее","Количество воды не влияет на расход энергии"],correctIndex:0,explanation:"Нет. Для кипячения лишнего объёма воды тратится лишняя энергия."},
+    {id:"В9",title:"Индукция",text:"Почему индукционная плита обычно эффективнее передаёт тепло подходящей посуде, чем обычная электрическая конфорка?",format:"choice",options:["Она нагревает подходящую посуду непосредственно электромагнитным полем","Она нагревает только воздух вокруг плиты","Она не использует электричество"],correctIndex:0,explanation:"Индукция нагревает посуду непосредственно за счёт электромагнитного поля."},
+    {id:"В11",title:"Батареи и шторы",text:"Почему не стоит плотно закрывать радиатор длинными шторами или мебелью?",format:"choice",options:["Шторы могут мешать движению тёплого воздуха от радиатора","Шторы увеличивают мощность радиатора","Шторы полностью прекращают теплопотери через стены"],correctIndex:0,explanation:"Это мешает движению тёплого воздуха и ухудшает распределение тепла по комнате."},
+    {id:"В13",title:"Терморегуляторы",text:"Для чего нужен терморегулятор на радиаторе?",format:"choice",options:["Для регулирования температуры и предотвращения перегрева","Для увеличения температуры без ограничений","Для отключения счётчика электроэнергии"],correctIndex:0,explanation:"Он позволяет регулировать подачу теплоносителя в батарею, поддерживая комфортную температуру."},
+    {id:"З36",title:"Выбери решение: чайник",text:"Нужно приготовить одну чашку чая. Какое действие обычно требует меньше энергии?",format:"choice",options:["Налить в чайник воды до максимальной отметки","Налить объём воды, необходимый для одной чашки","Несколько раз вскипятить полный чайник"],correctIndex:1,explanation:"Чем больше воды нагревается без необходимости, тем больше энергии требуется."},
+    {id:"З37",title:"Выбери решение: освещение",text:"Ты читаешь за столом, а остальная часть комнаты не используется. Какое решение рациональнее?",format:"choice",options:["Включить все светильники","Использовать подходящую настольную лампу","Включить самый яркий прожектор"],correctIndex:1,explanation:"Локальное освещение освещает нужную зону без включения лишних светильников."},
+    {id:"З38",title:"Выбери решение: холодильник",text:"Куда лучше поставить холодильник?",format:"choice",options:["Рядом с батареей","Под прямыми солнечными лучами","В прохладное место с вентиляционными зазорами по инструкции"],correctIndex:2,explanation:"В жарком месте холодильнику сложнее отводить тепло."},
+    {id:"З39",title:"Выбери решение: проветривание",text:"Зимой нужно ненадолго обновить воздух в комнате. Какой вариант обычно разумнее?",format:"choice",options:["Оставить окно приоткрытым на несколько часов при включённом отоплении","Проветрить коротко и интенсивно, если это безопасно и допустимо","Отключить вентиляцию навсегда"],correctIndex:1,explanation:"Длительное проветривание с приоткрытым окном приводит к продолжительным потерям тепла."},
+    {id:"З40",title:"Выбери решение: стирка",text:"Одежда слегка загрязнена, а ярлык допускает стирку при невысокой температуре. Какой выбор обычно разумнее?",format:"choice",options:["Выбрать максимально горячую программу","Выбрать подходящую более низкую температуру","Запустить две программы подряд"],correctIndex:1,explanation:"Нагрев воды составляет заметную часть энергопотребления стиральной машины."},
+    {id:"З41",title:"Энергетический расчёт: лампы",text:"Лампа A мощностью 60 Вт и лампа B мощностью 10 Вт дают сопоставимый световой поток. Обе работают 5 часов. Сколько кВт·ч сэкономит лампа B за это время?",format:"choice",options:["0,05 кВт·ч","0,25 кВт·ч","0,50 кВт·ч"],correctIndex:1,explanation:"Разница мощности: 60 − 10 = 50 Вт. За 5 часов: 50 × 5 = 250 Вт·ч = 0,25 кВт·ч."},
+    {id:"З42",title:"Энергетический расчёт: чайник",text:"Чайник мощностью 2 кВт работает 3 минуты. Сколько электроэнергии он израсходует?",format:"choice",options:["0,1 кВт·ч","1 кВт·ч","6 кВт·ч"],correctIndex:0,explanation:"3 минуты = 0,05 часа. 2 кВт × 0,05 ч = 0,1 кВт·ч."},
+    {id:"З43",title:"Энергетический расчёт: неделя",text:"Семья каждый день сокращает время работы лампы мощностью 20 Вт на 2 часа. Какую энергию она сэкономит за 7 дней?",format:"choice",options:["0,28 кВт·ч","2,8 кВт·ч","28 кВт·ч"],correctIndex:0,explanation:"20 Вт × 2 ч × 7 = 280 Вт·ч = 0,28 кВт·ч."},
+    {id:"З44",title:"Энергетический расчёт: сравнение",text:"Прибор A потребляет 0,8 кВт и работает 2 часа. Прибор B потребляет 0,4 кВт и работает 3 часа. Какой израсходует меньше энергии?",format:"choice",options:["Прибор A: 1,6 кВт·ч","Прибор B: 1,2 кВт·ч","Оба одинаково"],correctIndex:1,explanation:"A: 0,8 × 2 = 1,6 кВт·ч. B: 0,4 × 3 = 1,2 кВт·ч."},
+    {id:"З45",title:"Энергетический расчёт: месяц",text:"Лампа мощностью 10 Вт работает 4 часа в день. Сколько энергии она потребит за 30 дней?",format:"choice",options:["1,2 кВт·ч","12 кВт·ч","120 кВт·ч"],correctIndex:0,explanation:"10 Вт × 4 ч × 30 = 1200 Вт·ч = 1,2 кВт·ч."},
+    {id:"В31",title:"Правда или миф: режим ожидания",text:"Некоторые приборы могут потреблять электроэнергию, даже когда находятся в режиме ожидания.",format:"choice",options:["Правда","Миф"],correctIndex:0,explanation:"Потребление зависит от устройства и режима, поэтому ненужные приборы лучше выключать полностью."},
+    {id:"В38",title:"Правда или миф: мощность",text:"Чем выше мощность прибора в ваттах, тем больше электроэнергии он обязательно израсходует за день — независимо от времени работы.",format:"choice",options:["Правда","Миф"],correctIndex:1,explanation:"Энергия зависит и от мощности, и от времени работы."},
+    {id:"В40",title:"Правда или миф: безопасность",text:"Школьнику можно самостоятельно вскрыть розетку, чтобы проверить, почему она нагревается.",format:"choice",options:["Правда","Миф"],correctIndex:1,explanation:"Это опасно. Нужно прекратить использование и сообщить взрослому."}
+  ],
+  luck: [
+    {id:"СЧ1",title:"Устранена утечка тепла",text:"Вы заметили щель у окна и сообщили взрослым. После ремонта стало меньше сквозняков.",reward:"+4 ОЭ"},
+    {id:"СЧ2",title:"Эко-освещение",text:"В общих зонах установили светодиодные лампы. Дом получил признание за разумное потребление.",reward:"+4 ОЭ"},
+    {id:"СЧ3",title:"Настройка термостата",text:"Семья настроила отопление по расписанию и перестала перегревать пустые комнаты.",reward:"+4 ОЭ"},
+    {id:"СЧ4",title:"Экономия воды",text:"На краны установили аэраторы и проверили соединения на протечки.",reward:"+4 ОЭ"},
+    {id:"СЧ16",title:"Грант на модернизацию",text:"Школьный экологический проект получил целевой грант на улучшение дома.",reward:"+8 М"},
+    {id:"СЧ17",title:"Продажа вторсырья",text:"Семья сдала пригодное вторсырьё в пункт приёма и получила оплату.",reward:"+8 М"}
+  ]
+};
+
+const NEW_UPGRADES = [
+  {id:"N1",title:"Солнечная панель",cost:12,effect:"В начале каждого вашего хода приносит +1 ОЭ."},
+  {id:"N2",title:"Умный счётчик",cost:10,effect:"При прохождении клетки СТАРТ вы получаете +2 М дополнительно."},
+  {id:"N3",title:"LED-освещение",cost:14,effect:"За каждый верный ответ в задании с выбором +2 ОЭ дополнительно."},
+  {id:"N4",title:"Эко-справочник",cost:14,effect:"За каждое выполненное задание с вводом +2 ОЭ дополнительно."},
+  {id:"N5",title:"Теплоизоляция",cost:16,effect:"Уменьшает штраф за неверный ответ на 1 ОЭ (теряете −1 ОЭ вместо −2 ОЭ)."},
+  {id:"N6",title:"Эко-копилка",cost:15,effect:"Когда на колесе выпадает денежная удача, вы получаете +3 М дополнительно."}
+];
+
+const avatarImages = [
+  "https://raw.githubusercontent.com/Kris-200011/sberegateli/main/11.png",
+  "https://raw.githubusercontent.com/Kris-200011/sberegateli/main/12.png",
+  "https://raw.githubusercontent.com/Kris-200011/sberegateli/main/13.png",
+  "https://raw.githubusercontent.com/Kris-200011/sberegateli/main/14.png",
+  "https://raw.githubusercontent.com/Kris-200011/sberegateli/main/15.png",
+  "https://raw.githubusercontent.com/Kris-200011/sberegateli/main/16.png",
+  "https://raw.githubusercontent.com/Kris-200011/sberegateli/main/17.png",
+  "https://raw.githubusercontent.com/Kris-200011/sberegateli/main/18.png"
+];
+
+const CELL_META = {
+  start:  {name:"Старт",icon:"⚑",cls:"start-space"},
+  choice: {name:"Задание на выбор",icon:"?",cls:"choice"},
+  input:  {name:"Задание с вводом",icon:"✎",cls:"input"},
+  bonus:  {name:"Бонус (+3 ОЭ и +3 М)",icon:"✦",cls:"bonus"},
+  shop:   {name:"Магазин (скидка 5 М)",icon:"🛒",cls:"shop"},
+  wheel:  {name:"Колесо удачи",icon:"◉",cls:"wheel"}
+};
+
+const CELL_LAYOUT = {
+  start:  [0],
+  bonus:  [3, 13, 23, 33, 43, 53],
+  shop:   [6, 19, 32, 45, 57],
+  wheel:  [9, 17, 28, 40, 51],
+  input:  [1, 5, 7, 11, 15, 21, 25, 27, 29, 31, 35, 37, 39, 41, 47, 49, 55, 59],
+  choice: [2, 4, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 30, 34, 36, 38, 42, 44, 46, 48, 50, 52, 54, 56, 58, 60]
+};
+
+const colors = ['#e56b55','#438cc5','#69a86d','#a477cf'];
+let players = [], turn = 0, stage = 'roll', lastRoll = 0, decks = {}, logItems = [];
+
+const $ = id => document.getElementById(id);
+const shuffle = a => [...a].sort(() => Math.random() - 0.5);
+const safeText = s => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const current = () => players[turn];
+const hasUpgrade = (p, id) => !!p && p.upgrades.some(u => u.id === id);
+
+function cellType(i){
+  for(const [type, list] of Object.entries(CELL_LAYOUT)){
+    if(list.includes(i)) return type;
+  }
+  return 'choice';
+}
+
+function log(s){
+  logItems.unshift(s);
+  $('log').innerHTML = logItems.slice(0, 20).map(x => `<div>${safeText(x)}</div>`).join('');
+}
+
+function showModal(){
+  $('modalBack').classList.add('open');
+}
+function hideModal(){
+  $('modalBack').classList.remove('open');
+}
+
+function drawCard(deckName){
+  if(!decks[deckName] || !decks[deckName].length){
+    decks[deckName] = shuffle(DATA[deckName]);
+  }
+  return decks[deckName].pop();
+}
+
+function setupNames(){
+  const n = +$('count').value;
+  $('names').innerHTML = '';
+  for(let i = 0; i < n; i++){
+    const d = document.createElement('div');
+    d.className = 'field';
+    d.innerHTML = `<label>Имя игрока ${i + 1}</label>
+      <input maxlength="18" id="pname${i}" placeholder="Введите имя" value="Игрок ${i + 1}">
+      <div class="avatar-label">Выберите персонажа</div>
+      <div class="avatar-picker" id="avatarPicker${i}"></div>`;
+    $('names').append(d);
+    const picker = d.querySelector('.avatar-picker');
+    for(let a = 0; a < avatarImages.length; a++){
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'avatar-choice' + (a === i ? ' selected' : '');
+      b.title = 'Персонаж ' + (a + 1);
+      b.innerHTML = `<img src="${avatarImages[a]}" alt="Персонаж ${a + 1}">`;
+      b.addEventListener('click', () => {
+        picker.querySelectorAll('.avatar-choice').forEach(x => x.classList.remove('selected'));
+        b.classList.add('selected');
+        picker.dataset.selected = String(a);
+      });
+      picker.append(b);
+    }
+    picker.dataset.selected = String(i);
+  }
+}
+
+function getBoardRoute(){
+  const row1to12 = [13.6, 20.5, 27.4, 34.3, 41.2, 48.0, 54.8, 61.6, 68.4, 75.1, 81.8, 88.4];
+  const row13to24 = [...row1to12].reverse();
+  const row25to36 = row1to12;
+  const row37to48 = row13to24;
+  const row49to60 = row1to12;
+
+  const coords = [
+    [56.2, 95.3], // 0: СТАРТ
+    ...row1to12.map(x => [x, 87.2]), // 1..12 (двор)
+    ...row13to24.map(x => [x, 76.2]), // 13..24 (1 этаж)
+    ...row25to36.map(x => [x, 62.6]), // 25..36 (2 этаж)
+    ...row37to48.map(x => [x, 45.2]), // 37..48 (3 этаж)
+    ...row49to60.map(x => [x, 22.8])  // 49..60 (мансарда)
+  ];
+
+  return coords;
+}
+
+const boardRoute = getBoardRoute();
+
+function renderBoard(){
+  const layer = $('boardTokens'), spaces = $('boardSpaces');
+  if(!spaces.dataset.ready){
+    const fragment = document.createDocumentFragment();
+    const ns = 'http://www.w3.org/2000/svg';
+    const routeSvg = document.createElementNS(ns, 'svg');
+    routeSvg.setAttribute('viewBox', '0 0 100 100');
+    routeSvg.setAttribute('preserveAspectRatio', 'none');
+    routeSvg.setAttribute('class', 'board-route-svg');
+    routeSvg.setAttribute('aria-hidden', 'true');
+
+    const routeLine = document.createElementNS(ns, 'polyline');
+    routeLine.setAttribute('points', boardRoute.map(([x, y]) => `${x},${y}`).join(' '));
+    routeLine.setAttribute('class', 'board-route-line');
+    routeSvg.append(routeLine);
+    fragment.append(routeSvg);
+
+    boardRoute.forEach(([x, y], i) => {
+      const type = cellType(i), meta = CELL_META[type], el = document.createElement('span');
+      el.className = 'board-space ' + meta.cls;
+      el.style.left = x + '%';
+      // Смещения колеса вверх: 28-я — самая высокая, 9-я — на линии.
+      el.style.top = (y - ({17: 4.5, 28: 8.5, 40: 13, 51: 17.5}[i] || 0)) + '%';
+      el.dataset.num = String(i);
+      el.textContent = i === 0 ? 'СТАРТ' : meta.icon;
+      el.title = `Клетка ${i}: ${meta.name}`;
+      fragment.append(el);
+    });
+    spaces.append(fragment);
+    spaces.dataset.ready = '1';
+  }
+
+  players.forEach((p, i) => {
+    const [x, y] = boardRoute[p.pos] || boardRoute[0];
+    let token = layer.querySelector(`[data-player-token="${i}"]`);
+    if(!token){
+      token = document.createElement('img');
+      token.dataset.playerToken = i;
+      token.className = 'board-token';
+      layer.append(token);
+    }
+    token.src = avatarImages[p.avatar || 0];
+    token.alt = p.name;
+    token.title = `${p.name}, клетка ${p.pos}`;
+    const offsets = [[-1.05, -0.9], [1.05, -0.9], [-1.05, 0.9], [1.05, 0.9]];
+    const [dx, dy] = offsets[i % offsets.length];
+    token.style.left = (x + dx) + '%';
+    token.style.top = (y + dy) + '%';
+    token.style.zIndex = String(i === turn ? 40 : 30 + i);
+    token.classList.toggle('current-token', i === turn);
+  });
+  [...layer.querySelectorAll('.board-token')].forEach(t => {
+    if(+t.dataset.playerToken >= players.length) t.remove();
+  });
+}
+
+function renderPlayers(){
+  $('players').innerHTML = players.map((p, i) => `
+    <div class="player ${i === turn ? 'current' : ''}">
+      <img class="player-avatar" src="${avatarImages[p.avatar || 0]}" alt="${safeText(p.name)}">
+      <div class="player-info">
+        <b>${safeText(p.name)}${i === turn ? ' · ходит' : ''}</b>
+        <small>⭐ ${p.oe} ОЭ · <span class="coin-icon" aria-label="монета"></span> ${p.money} М · клетка ${p.pos}</small>
+        <small>Заданий: ${p.tasksDone || 0} · улучшений: ${p.upgrades.length}</small>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderMarket(){
+  const p = current();
+  $('market').innerHTML = NEW_UPGRADES.map((u, i) => {
+    const owned = p.upgrades.some(x => x.id === u.id);
+    return `
+      <div class="upgrade">
+        <div>
+          <strong>${safeText(u.title)}</strong>
+          <p>${safeText(u.effect)}</p>
+        </div>
+        <footer>
+          <b><span class="coin-icon" aria-label="монета"></span> ${u.cost} М</b>
+          <button class="soft" onclick="buyUpgrade(${i})" ${!owned && stage === 'roll' && p.money >= u.cost ? '' : 'disabled'}>${owned ? 'Куплено' : 'Купить'}</button>
+        </footer>
+      </div>
+    `;
+  }).join('');
+}
+
+function render(){
+  if(!players.length) return;
+  renderBoard();
+  renderPlayers();
+  renderMarket();
+
+  const p = current();
+  $('turnName').textContent = p.name;
+  $('turnAvatar').src = avatarImages[p.avatar || 0];
+  $('turnAvatar').alt = p.name;
+  $('oe').textContent = p.oe;
+  $('money').textContent = p.money;
+  $('headerOe').textContent = p.oe;
+  $('headerMoney').textContent = p.money;
+  $('die').textContent = lastRoll ? ['','⚀','⚁','⚂','⚃','⚄','⚅'][lastRoll] : '⚄';
+
+  $('turnHint').textContent =
+    stage === 'roll' ? 'Ваш ход: бросьте кубик.' :
+    stage === 'spin' ? 'Вы на клетке колеса — выберите сектор.' :
+    stage === 'end'  ? 'Завершите действие и передайте ход.' : 'Игра завершена.';
+
+  $('roll').disabled = stage !== 'roll';
+  $('spin').disabled = stage !== 'spin';
+  $('spinRight').disabled = stage !== 'spin';
+  $('end').disabled = stage !== 'end';
+
+  $('rollNote').textContent =
+    stage === 'roll' ? 'Можно бросать кубик' :
+    stage === 'spin' ? 'Крутите колесо удачи' : 'Ожидается завершение хода';
+
+  $('owned').innerHTML = p.upgrades.length
+    ? p.upgrades.map(u => `<span title="${safeText(u.effect)}">${safeText(u.title)}</span>`).join('')
+    : '<span>Пока нет улучшений</span>';
+
+  $('progressFill').style.width = Math.max(0, Math.min(100, p.oe / 50 * 100)) + '%';
+  $('progressText').textContent = `${p.oe} / 50 ОЭ до победы`;
+
+  $('boardStatus').textContent =
+    stage === 'roll' ? 'Бросьте кубик, чтобы пройти по маршруту.' :
+    stage === 'spin' ? 'Колесо активировано — нажмите «Крутить колесо».' :
+    stage === 'end'  ? 'Действие выполнено. Нажмите «Завершить ход».' : 'Игра завершена.';
+
+  $('challengeTitle').textContent =
+    stage === 'spin' ? 'Колесо удачи' :
+    stage === 'end'  ? 'Ход почти завершён' : 'Задание на выбор';
+
+  $('challengeIcon').textContent =
+    stage === 'spin' ? '🎡' :
+    stage === 'end'  ? '⭐' : '❓';
+
+  $('challengeText').textContent =
+    stage === 'spin' ? 'Викторина, задание или счастливый случай — испытание определит колесо.' :
+    stage === 'end'  ? 'Награда или штраф уже учтены. Передайте ход следующему игроку.' :
+    'Когда вы попадёте на клетку задания, здесь появится карточка испытания.';
+
+  $('wheelNote').textContent =
+    stage === 'spin' ? 'Колесо готово к вращению!' : 'Колесо активируется при остановке на специальной клетке.';
+}
+
+function startTurn(){
+  const p = current();
+  if(hasUpgrade(p, 'N1')){
+    p.oe += 1;
+    log(`${p.name} получил +1 ОЭ от солнечной панели.`);
+    checkWinner();
+  }
+}
+
+function finishGame(winner){
+  stage = 'over';
+  render();
+  const ranking = [...players].sort((a, b) => b.oe - a.oe || b.money - a.money);
+  $('modal').innerHTML = `
+    <div class="kicker">Финал игры</div>
+    <h2>🏆 Победитель: ${safeText(winner.name)}!</h2>
+    <p class="question">Игрок набрал <b>${winner.oe} ОЭ</b> и доказал, что умеет разумно беречь ресурсы дома.</p>
+    <div class="answer">
+      <b>Итоговая таблица:</b>
+      ${ranking.map((pl, idx) => `<p>${idx + 1}. ${safeText(pl.name)} — ⭐ ${pl.oe} ОЭ, М ${pl.money}</p>`).join('')}
+    </div>
+    <div class="modal-actions">
+      <button class="primary" onclick="hideModal();document.getElementById('game').style.display='none';document.getElementById('setup').style.display='block';">Новая игра</button>
+    </div>
+  `;
+  showModal();
+}
+
+function checkWinner(){
+  const winner = players.find(p => p.oe >= 50);
+  if(winner){
+    finishGame(winner);
+    return true;
+  }
+  return false;
+}
+
+function finishFresh(message){
+  log(message);
+  hideModal();
+  stage = 'end';
+  render();
+  checkWinner();
+}
+
+function freshWrongPenalty(){
+  const p = current();
+  const loss = hasUpgrade(p, 'N5') ? 1 : 2;
+  p.oe = Math.max(0, p.oe - loss);
+  return loss;
+}
+
+function openChoiceCard(kicker, card, reward, onCorrect, onWrong){
+  const loss = hasUpgrade(current(), 'N5') ? 1 : 2;
+  $('modal').innerHTML = `
+    <div class="kicker">${safeText(kicker)}</div>
+    <h2>${safeText(card.title)}</h2>
+    <div class="question">${safeText(card.text)}</div>
+    <div class="choice-list" id="choiceList">
+      ${card.options.map((opt, idx) => `<button type="button" class="choice-option" data-idx="${idx}">${safeText(opt)}</button>`).join('')}
+    </div>
+    <div id="choiceFeedback"></div>
+  `;
+  showModal();
+
+  const buttons = [...$('choiceList').querySelectorAll('.choice-option')];
+  buttons.forEach(btn => {
+    btn.onclick = () => {
+      const chosen = +btn.dataset.idx;
+      const isRight = chosen === card.correctIndex;
+      buttons.forEach((b, idx) => {
+        b.disabled = true;
+        if(idx === card.correctIndex) b.classList.add('correct');
+        else if(idx === chosen && !isRight) b.classList.add('wrong');
+      });
+      $('choiceFeedback').innerHTML = `
+        <div class="explanation">
+          <b>${isRight ? `Верно! +${reward} ОЭ` : `Неверно. −${loss} ОЭ`}</b>
+          <p style="margin:6px 0 0">${safeText(card.explanation || card.answer || '')}</p>
+        </div>
+        <div class="modal-actions">
+          <button class="primary" id="choiceDoneBtn">Продолжить</button>
+        </div>
+      `;
+      $('choiceDoneBtn').onclick = () => isRight ? onCorrect() : onWrong();
+    };
+  });
+}
+
+function openFreshChoice(){
+  const validQuiz = DATA.quiz.filter(item => Array.isArray(item.options) && item.options.length >= 2 && Number.isInteger(item.correctIndex));
+  if(!decks.quiz || !decks.quiz.length) decks.quiz = shuffle(validQuiz);
+  const card = decks.quiz.pop() || validQuiz[0];
+  const p = current(), reward = 5 + (hasUpgrade(p, 'N3') ? 2 : 0);
+
+  $('challengeTitle').textContent = 'Задание на выбор';
+  $('challengeIcon').textContent = '❓';
+  $('challengeText').textContent = card.text;
+
+  openChoiceCard(
+    'Задание с выбором ответа',
+    card,
+    reward,
+    () => {
+      p.oe += reward;
+      p.tasksDone = (p.tasksDone || 0) + 1;
+      finishFresh(`${card.title}: верно, +${reward} ОЭ.`);
+    },
+    () => {
+      const loss = freshWrongPenalty();
+      finishFresh(`${card.title}: неверно, −${loss} ОЭ.`);
+    }
+  );
+}
+
+function openFreshInput(){
+  const card = drawCard('tasks'), p = current();
+  $('challengeTitle').textContent = 'Задание с вводом';
+  $('challengeIcon').textContent = '✍️';
+  $('challengeText').textContent = card.text;
+
+  $('modal').innerHTML = `
+    <div class="kicker">Задание с вводом ответа</div>
+    <h2>${safeText(card.title)}</h2>
+    <div class="question">${safeText(card.text)}</div>
+    <p class="hint">Введите ответ своими словами. После отправки сравните его с подсказкой.</p>
+    <textarea id="freshTypedAnswer" class="input-answer" placeholder="Ваш ответ..."></textarea>
+    <div class="modal-actions"><button class="primary" id="freshSubmit">Проверить ответ</button></div>
+  `;
+  showModal();
+
+  $('freshSubmit').onclick = () => {
+    const typed = $('freshTypedAnswer').value.trim();
+    if(!typed){ $('freshTypedAnswer').focus(); return; }
+    const reward = 4 + (hasUpgrade(p, 'N4') ? 2 : 0);
+    const loss = hasUpgrade(p, 'N5') ? 1 : 2;
+    $('modal').innerHTML = `
+      <div class="kicker">Сверьте ответ с подсказкой</div>
+      <h2>${safeText(card.title)}</h2>
+      <div class="answer">
+        <b>Ваш ответ</b>
+        <p>${safeText(typed)}</p>
+        <b>Подсказка</b>
+        <p>${safeText(card.answer || '')}</p>
+      </div>
+      <p class="hint">Оцените, содержит ли ваш ответ основные пункты подсказки.</p>
+      <div class="modal-actions">
+        <button class="primary" id="freshCorrect">Ответ верный · +${reward} ОЭ</button>
+        <button class="danger" id="freshIncorrect">Ответ неверный · −${loss} ОЭ</button>
+      </div>
+    `;
+    $('freshCorrect').onclick = () => {
+      p.oe += reward;
+      p.tasksDone = (p.tasksDone || 0) + 1;
+      finishFresh(`${card.title}: ответ засчитан, +${reward} ОЭ.`);
+    };
+    $('freshIncorrect').onclick = () => {
+      const penalty = freshWrongPenalty();
+      finishFresh(`${card.title}: ответ не засчитан, −${penalty} ОЭ.`);
+    };
+  };
+}
+
+function openFreshLuck(){
+  const p = current();
+  const bonusOe = Math.random() < 0.5;
+  const reward = bonusOe ? 4 : 8 + (hasUpgrade(p, 'N6') ? 3 : 0);
+
+  $('modal').innerHTML = `
+    <div class="kicker">Колесо удачи</div>
+    <h2>🍀 Счастливый случай!</h2>
+    <p class="question">${bonusOe ? 'Вы нашли способ сэкономить энергию — получите очки!' : 'Удачный день: получите дополнительные монеты на улучшения.'}</p>
+    <div class="reward-line"><b>${bonusOe ? `⭐ +${reward} ОЭ` : `<span class="coin-icon" aria-label="монета"></span> +${reward} М`}</b></div>
+    <div class="modal-actions"><button class="primary" id="takeLuck">Забрать награду</button></div>
+  `;
+  showModal();
+  $('takeLuck').onclick = () => {
+    if(bonusOe) p.oe += reward;
+    else p.money += reward;
+    finishFresh(`Удача: ${bonusOe ? `+${reward} ОЭ` : `+${reward} М`}.`);
+  };
+}
+
+function openFreshShop(){
+  const p = current(), discount = 5;
+  $('modal').innerHTML = `
+    <div class="kicker">Специальная клетка</div>
+    <h2>🛍️ Магазин улучшений</h2>
+    <p class="hint">На этой клетке каждое улучшение стоит на 5 монет дешевле.</p>
+    <div class="market">
+      ${NEW_UPGRADES.map((u, i) => {
+        const owned = p.upgrades.some(x => x.id === u.id);
+        const cost = Math.max(0, u.cost - discount);
+        return `
+          <div class="upgrade">
+            <div>
+              <strong>${safeText(u.title)}</strong>
+              <p>${safeText(u.effect)}</p>
+            </div>
+            <footer>
+              <b>${owned ? 'Куплено' : `<span class="coin-icon" aria-label="монета"></span> ${cost} М`}</b>
+              <button class="soft" data-freshbuy="${i}" ${owned || p.money < cost ? 'disabled' : ''}>Купить</button>
+            </footer>
+          </div>
+        `;
+      }).join('')}
+    </div>
+    <div class="modal-actions"><button class="soft" id="closeFreshShop">Закрыть</button></div>
+  `;
+  showModal();
+
+  $('modal').querySelectorAll('[data-freshbuy]').forEach(button => {
+    button.onclick = () => {
+      const u = NEW_UPGRADES[+button.dataset.freshbuy];
+      const cost = Math.max(0, u.cost - discount);
+      if(!u || p.money < cost || p.upgrades.some(x => x.id === u.id)) return;
+      p.money -= cost;
+      p.upgrades.push({...u});
+      log(`${p.name} купил «${u.title}» со скидкой за ${cost} М.`);
+      hideModal();
+      stage = 'end';
+      render();
+    };
+  });
+  $('closeFreshShop').onclick = () => {
+    hideModal();
+    stage = 'end';
+    render();
+  };
+}
+
+function handleCell(type){
+  const p = current();
+  if(type === 'start'){
+    p.money += 2;
+    log(`${p.name} остановился на старте: +2 М.`);
+    stage = 'end';
+    render();
+    return;
+  }
+  if(type === 'bonus'){
+    p.oe += 3;
+    p.money += 3;
+    log(`${p.name} получил бонус клетки: +3 ОЭ и +3 М.`);
+    stage = 'end';
+    render();
+    checkWinner();
+    return;
+  }
+  if(type === 'shop'){ openFreshShop(); return; }
+  if(type === 'choice'){ stage = 'end'; openFreshChoice(); return; }
+  if(type === 'input'){ stage = 'end'; openFreshInput(); return; }
+  if(type === 'wheel'){ stage = 'spin'; render(); return; }
+  stage = 'end';
+  render();
+}
+
+async function roll(){
+  if(stage !== 'roll') return;
+  const p = current(), old = p.pos, rollValue = 1 + Math.floor(Math.random() * 6);
+  stage = 'moving';
+  $('roll').disabled = true;
+  $('die').classList.add('rolling');
+  lastRoll = rollValue;
+
+  for(let step = 0; step < rollValue; step++){
+    p.pos = (p.pos + 1) % 61;
+    renderBoard();
+    $('die').textContent = ['','⚀','⚁','⚂','⚃','⚄','⚅'][1 + Math.floor(Math.random() * 6)];
+    await new Promise(resolve => setTimeout(resolve, 130));
+  }
+
+  $('die').textContent = ['','⚀','⚁','⚂','⚃','⚄','⚅'][rollValue];
+  $('die').classList.remove('rolling');
+
+  if(old + rollValue >= 61){
+    const money = 5 + (hasUpgrade(p, 'N2') ? 2 : 0);
+    p.money += money;
+    log(`${p.name} прошёл круг через старт: +${money} М.`);
+  }
+
+  const type = cellType(p.pos);
+  log(`${p.name} выбросил ${rollValue} и пришёл на клетку ${p.pos}: ${CELL_META[type].name}.`);
+  stage = 'end';
+  render();
+  handleCell(type);
+}
+
+let wheelRotation = 0;
+function spin(){
+  if(stage !== 'spin') return;
+  const sectorTypes = ['quiz', 'task', 'luck'];
+  const names = {quiz:'Викторина', task:'Задание', luck:'Удача'};
+  const index = Math.floor(Math.random() * sectorTypes.length);
+  const type = sectorTypes[index];
+
+  wheelRotation += 360 * 5 + ((360 - index * 120) - (wheelRotation % 360)) + (Math.random() * 16 - 8);
+  $('wheel').style.transform = `rotate(${wheelRotation}deg)`;
+  $('spin').disabled = true;
+  $('spinRight').disabled = true;
+
+  setTimeout(() => {
+    if(stage !== 'spin') return;
+    log(`${current().name}: колесо выбрало «${names[type]}».`);
+    if(type === 'quiz') openFreshChoice();
+    else if(type === 'task') openFreshInput();
+    else openFreshLuck();
+  }, 2750);
+}
+
+function buyUpgrade(index){
+  const u = NEW_UPGRADES[index], p = current();
+  if(!u || stage !== 'roll' || p.money < u.cost || p.upgrades.some(x => x.id === u.id)) return;
+  p.money -= u.cost;
+  p.upgrades.push({...u});
+  log(`${p.name} купил улучшение «${u.title}».`);
+  render();
+}
+
+function endTurn(){
+  if(stage !== 'end') return;
+  turn = (turn + 1) % players.length;
+  stage = 'roll';
+  lastRoll = 0;
+  startTurn();
+  render();
+}
+
+function startGame(){
+  const n = +$('count').value;
+  players = Array.from({length: n}, (_, i) => ({
+    name: $('pname' + i).value.trim() || `Игрок ${i + 1}`,
+    oe: 5,
+    money: 10,
+    pos: 0,
+    upgrades: [],
+    color: colors[i],
+    avatar: +$('avatarPicker' + i).dataset.selected || 0,
+    tasksDone: 0
+  }));
+  turn = 0;
+  stage = 'roll';
+  lastRoll = 0;
+  decks = {
+    tasks: shuffle(DATA.tasks),
+    quiz: shuffle(DATA.quiz),
+    luck: shuffle(DATA.luck)
+  };
+  logItems = [];
+
+  $('setup').style.display = 'none';
+  $('rulesScreen').style.display = 'none';
+  $('game').style.display = 'block';
+  $('boardSpaces').innerHTML = '';
+  $('boardSpaces').dataset.ready = '';
+  $('boardTokens').innerHTML = '';
+  $('log').innerHTML = '';
+
+  render();
+  log('Игра началась! У каждого игрока 5 ОЭ и 10 М.');
+  startTurn();
+  render();
+  log(`Первым ходит ${current().name}.`);
+}
+
+$('introStart').onclick = () => {
+  $('introScreen').hidden = true;
+};
+
+$('rulesContinue').onclick = () => {
+  $('rulesScreen').style.display = 'none';
+  $('setup').style.display = 'block';
+};
+
+$('rulesBtn').onclick = () => {
+  $('modal').innerHTML = `
+    <div class="kicker">Правила игры</div>
+    <h2>Как играть в «Сберегателей 2.0»</h2>
+    <ol style="padding-left:20px;display:grid;gap:8px;line-height:1.45">
+      <li>Играют от 2 до 4 человек. У каждого на старте 5 ОЭ и 10 монет.</li>
+      <li>Бросьте кубик и пройдите выпавшее количество клеток.</li>
+      <li><b>Задание с выбором:</b> верный ответ даёт +5 ОЭ, ошибка отнимает −2 ОЭ.</li>
+      <li><b>Задание с вводом:</b> напишите ответ и сравните с подсказкой. Верно: +4 ОЭ, неверно: −2 ОЭ.</li>
+      <li><b>Бонус:</b> +3 ОЭ и +3 монеты.</li>
+      <li><b>Магазин:</b> покупайте улучшения за монеты. На специальной клетке действует скидка 5 монет.</li>
+      <li><b>Колесо:</b> три сектора — «Викторина», «Задание» и «Удача».</li>
+      <li>Первый игрок, набравший 50 ОЭ, побеждает.</li>
+    </ol>
+    <div class="modal-actions"><button class="primary" onclick="hideModal()">Понятно</button></div>
+  `;
+  showModal();
+};
+
+$('count').addEventListener('change', setupNames);
+$('spinRight').onclick = spin;
+$('spin').onclick = spin;
+$('end').onclick = endTurn;
+$('roll').onclick = roll;
+$('start').onclick = startGame;
+
+setupNames();
+</script>
+</body>
+</html>
